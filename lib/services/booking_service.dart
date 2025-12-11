@@ -1,4 +1,5 @@
-import 'package:jastipie/services/database_service.dart';
+// File: lib/services/booking_service.dart
+import 'database_service.dart'; // ✅ Tanpa package name
 
 class BookingService {
 
@@ -62,36 +63,36 @@ class BookingService {
     return result;
   }
 
-// SELESAIKAN TRIP
+  // SELESAIKAN TRIP
   Future<void> completeTrip(int tripId) async {
-  final db = await DatabaseService.instance.database;
+    final db = await DatabaseService.instance.database;
 
-      // 1. Set trip menjadi DONE
-      await db.update(
-        'trips',
-        {
-          'status': 'DONE',
-          'updated_at': DateTime.now().toString(),
-        },
-        where: 'id = ?',
-        whereArgs: [tripId],
-      );
+    // 1. Set trip menjadi DONE
+    await db.update(
+      'trips',
+      {
+        'status': 'DONE',
+        'updated_at': DateTime.now().toString(),
+      },
+      where: 'id = ?',
+      whereArgs: [tripId],
+    );
 
-      // 2. Booking dengan status CONFIRMED → COMPLETED
-      await db.rawUpdate("""
-        UPDATE bookings
-        SET status = 'COMPLETED', updated_at = ?
-        WHERE trip_id = ? AND status = 'CONFIRMED'
-      """, [DateTime.now().toString(), tripId]);
+    // 2. Booking dengan status CONFIRMED → COMPLETED
+    await db.rawUpdate("""
+      UPDATE bookings
+      SET status = 'COMPLETED', updated_at = ?
+      WHERE trip_id = ? AND status = 'CONFIRMED'
+    """, [DateTime.now().toString(), tripId]);
 
-      // 3. Request untuk booking CONFIRMED → FINISHED
-      await db.rawUpdate("""
-        UPDATE requests
-        SET status = 'FINISHED', updated_at = ?
-        WHERE id IN (
-          SELECT request_id FROM bookings 
-          WHERE trip_id = ? AND status = 'COMPLETED'
-        )
-      """, [DateTime.now().toString(), tripId]);
-    }
+    // 3. Request untuk booking CONFIRMED → FINISHED
+    await db.rawUpdate("""
+      UPDATE requests
+      SET status = 'FINISHED', updated_at = ?
+      WHERE id IN (
+        SELECT request_id FROM bookings 
+        WHERE trip_id = ? AND status = 'COMPLETED'
+      )
+    """, [DateTime.now().toString(), tripId]);
+  }
 }

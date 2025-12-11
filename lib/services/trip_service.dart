@@ -1,4 +1,5 @@
-import 'package:jastipie/services/database_service.dart';
+// File: lib/services/trip_service.dart
+import 'database_service.dart'; // ✅ Tanpa package name
 
 class TripService {
   Future<List<Map<String, dynamic>>> getAllTrips() async {

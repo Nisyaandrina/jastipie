@@ -19,32 +19,28 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 2, // Increment version untuk update schema
+      version: 1,
       onCreate: _createDB,
-      onUpgrade: _onUpgrade,
     );
   }
 
-  Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 2) {
-      // Drop dan recreate semua tabel untuk fix schema
-      await db.execute('DROP TABLE IF EXISTS users');
-      await db.execute('DROP TABLE IF EXISTS trips');
-      await db.execute('DROP TABLE IF EXISTS requests');
-      await db.execute('DROP TABLE IF EXISTS bookings');
-      await db.execute('DROP TABLE IF EXISTS chat');
-      await db.execute('DROP TABLE IF EXISTS group_chat');
-      await db.execute('DROP TABLE IF EXISTS notification');
-      await db.execute('DROP TABLE IF EXISTS reviews');
-      
-      await _createDB(db, newVersion);
-    }
-  }
-
   Future _createDB(Database db, int version) async {
-    // Tabel User - FIXED column naming
+    // ✅ Tabel Session - PRIORITAS PERTAMA
     await db.execute('''
-      CREATE TABLE users(
+      CREATE TABLE IF NOT EXISTS session(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        role TEXT NOT NULL,
+        phone TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+    ''');
+
+    // Tabel User
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS users(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         email TEXT NOT NULL UNIQUE,
@@ -57,9 +53,9 @@ class DatabaseService {
       );
     ''');
 
-    // Tabel Trips - FIXED column naming
+    // Tabel Trips
     await db.execute('''
-      CREATE TABLE trips(
+      CREATE TABLE IF NOT EXISTS trips(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         jastiper_id INTEGER NOT NULL,
         destination TEXT NOT NULL,
@@ -72,9 +68,9 @@ class DatabaseService {
       );
     ''');
 
-    // Tabel Request - FIXED column naming
+    // Tabel Request
     await db.execute('''
-      CREATE TABLE requests(
+      CREATE TABLE IF NOT EXISTS requests(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         penitip_id INTEGER NOT NULL,
         item_name TEXT NOT NULL,
@@ -89,9 +85,9 @@ class DatabaseService {
       );
     ''');
 
-    // Tabel Booking - FIXED with additional fields
+    // Tabel Booking
     await db.execute('''
-      CREATE TABLE bookings(
+      CREATE TABLE IF NOT EXISTS bookings(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         request_id INTEGER NOT NULL,
         trip_id INTEGER NOT NULL,
@@ -110,7 +106,7 @@ class DatabaseService {
 
     // Tabel Reviews
     await db.execute('''
-      CREATE TABLE reviews(
+      CREATE TABLE IF NOT EXISTS reviews(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         booking_id INTEGER NOT NULL,
         reviewer_id INTEGER NOT NULL,
@@ -128,7 +124,7 @@ class DatabaseService {
 
     // Tabel Chat
     await db.execute('''
-      CREATE TABLE chat(
+      CREATE TABLE IF NOT EXISTS chat(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         sender_id INTEGER NOT NULL,
         receiver_id INTEGER NOT NULL,
@@ -142,7 +138,7 @@ class DatabaseService {
 
     // Tabel Group Chat
     await db.execute('''
-      CREATE TABLE group_chat(
+      CREATE TABLE IF NOT EXISTS group_chat(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         trip_id INTEGER NOT NULL,
         sender_id INTEGER NOT NULL,
@@ -155,7 +151,7 @@ class DatabaseService {
 
     // Tabel Notification
     await db.execute('''
-      CREATE TABLE notification(
+      CREATE TABLE IF NOT EXISTS notification(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL,
         type TEXT NOT NULL,
@@ -171,73 +167,110 @@ class DatabaseService {
   }
 
   Future _insertDummyData(Database db) async {
-    // Dummy Users
-    await db.insert('users', {
-      'name': 'Jastiper Demo',
-      'email': 'jastiper@demo.com',
-      'password': '123456',
-      'phone': '081234567890',
-      'role': 'JASTIPER',
-      'rating': 4.5,
-    });
+    try {
+      // Cek apakah sudah ada data
+      final userCount = await db.query('users');
+      if (userCount.isNotEmpty) {
+        return;
+      }
 
-    await db.insert('users', {
-      'name': 'Penitip Demo',
-      'email': 'penitip@demo.com',
-      'password': '123456',
-      'phone': '081234567891',
-      'role': 'PENITIP',
-      'rating': 4.2,
-    });
+      // Dummy Users
+      await db.insert('users', {
+        'name': 'Jastiper Demo',
+        'email': 'jastiper@demo.com',
+        'password': '123456',
+        'phone': '081234567890',
+        'role': 'jastiper',
+        'rating': 4.5,
+      });
 
-    // Dummy Trips
-    await db.insert('trips', {
-      'jastiper_id': 1,
-      'destination': 'Bandung',
-      'date': '2025-01-15',
-      'quota': 5,
-      'status': 'OPEN',
-    });
+      await db.insert('users', {
+        'name': 'Penitip Demo',
+        'email': 'penitip@demo.com',
+        'password': '123456',
+        'phone': '081234567891',
+        'role': 'penitip',
+        'rating': 4.2,
+      });
 
-    await db.insert('trips', {
-      'jastiper_id': 1,
-      'destination': 'Jakarta',
-      'date': '2025-01-20',
-      'quota': 3,
-      'status': 'OPEN',
-    });
+      // Dummy Trips
+      await db.insert('trips', {
+        'jastiper_id': 1,
+        'destination': 'Bandung',
+        'date': '2025-01-15',
+        'quota': 5,
+        'status': 'OPEN',
+      });
 
-    // Dummy Requests
-    await db.insert('requests', {
-      'penitip_id': 2,
-      'item_name': 'Baju Khas Bandung',
-      'category': 'Fashion',
-      'price_est': 150000,
-      'weight': 0.5,
-      'note': 'Ukuran L, warna hitam',
-      'status': 'PENDING',
-    });
+      await db.insert('trips', {
+        'jastiper_id': 1,
+        'destination': 'Jakarta',
+        'date': '2025-01-20',
+        'quota': 3,
+        'status': 'OPEN',
+      });
 
-    await db.insert('requests', {
-      'penitip_id': 2,
-      'item_name': 'Makanan Khas Jakarta',
-      'category': 'Food',
-      'price_est': 100000,
-      'weight': 1.0,
-      'note': 'Kerak telor dan dodol',
-      'status': 'PENDING',
-    });
+      // Dummy Requests
+      await db.insert('requests', {
+        'penitip_id': 2,
+        'item_name': 'Baju Khas Bandung',
+        'category': 'Fashion',
+        'price_est': 150000,
+        'weight': 0.5,
+        'note': 'Ukuran L, warna hitam',
+        'status': 'PENDING',
+      });
+
+      await db.insert('requests', {
+        'penitip_id': 2,
+        'item_name': 'Makanan Khas Jakarta',
+        'category': 'Food',
+        'price_est': 100000,
+        'weight': 1.0,
+        'note': 'Kerak telor dan dodol',
+        'status': 'PENDING',
+      });
+    } catch (e) {
+      // Silent error
+    }
   }
 
   Future<void> clearDatabase() async {
-    final db = await database;
-    await db.delete('bookings');
-    await db.delete('requests');
-    await db.delete('trips');
-    await db.delete('users');
-    await db.delete('reviews');
-    await db.delete('chat');
-    await db.delete('group_chat');
-    await db.delete('notification');
+    try {
+      final db = await database;
+      
+      // Clear semua tabel dengan urutan yang benar (child dulu, parent kemudian)
+      await db.delete('session');
+      await db.delete('bookings');
+      await db.delete('requests');
+      await db.delete('trips');
+      await db.delete('reviews');
+      await db.delete('chat');
+      await db.delete('group_chat');
+      await db.delete('notification');
+      await db.delete('users');
+    } catch (e) {
+      // Silent error
+    }
+  }
+
+  // Method untuk reset database (hapus file database)
+  Future<void> resetDatabase() async {
+    try {
+      final dbPath = await getDatabasesPath();
+      final path = join(dbPath, 'jastipie.db');
+      
+      if (_database != null) {
+        await _database!.close();
+        _database = null;
+      }
+      
+      await deleteDatabase(path);
+      
+      // Reinitialize
+      _database = await _initDB('jastipie.db');
+    } catch (e) {
+      // Silent error
+    }
   }
 }

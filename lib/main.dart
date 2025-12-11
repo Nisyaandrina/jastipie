@@ -1,105 +1,77 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'services/database_service.dart';
+import 'pages/splash_screen.dart';
+import 'pages/login_page.dart';
+import 'pages/register_page.dart';
+import 'pages/home/main_home.dart';
 
-// HOME
-import 'pages/home/home_page.dart';
-import 'pages/home/create_trip_page.dart';
-import 'pages/home/create_request_page.dart';
-import 'pages/home/matching_trip_page.dart';
-import 'pages/home/matching_request_page.dart';
-import 'pages/home/detail_trip_page.dart';
-import 'pages/home/detail_request_page.dart';
-
-// BOOKING
-import 'pages/booking/booking_list_page.dart';
-import 'pages/booking/my_booking_page.dart';
-
-/// GLOBAL KEYS (AMAN UNTUK NAVIGASI TANPA ASYNC)
+// ✅ Global Keys untuk Navigation dan SnackBar
 final GlobalKey<NavigatorState> navKey = GlobalKey<NavigatorState>();
-final GlobalKey<ScaffoldMessengerState> messengerKey =
-    GlobalKey<ScaffoldMessengerState>();
+final GlobalKey<ScaffoldMessengerState> messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-  ]);
-
-  runApp(const JastipieApp());
+  
+  try {
+    await DatabaseService.instance.database;
+  } catch (e) {
+    // Silently handle database error
+  }
+  
+  runApp(const MyApp());
 }
 
-class JastipieApp extends StatelessWidget {
-  const JastipieApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      title: 'Jastip App',
       navigatorKey: navKey,
       scaffoldMessengerKey: messengerKey,
       debugShowCheckedModeBanner: false,
-      title: 'Jastipie',
       theme: ThemeData(
         primarySwatch: Colors.blue,
         useMaterial3: true,
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF2196F3),
+            foregroundColor: Colors.white,
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
       ),
-
-      initialRoute: '/home',
-
-      onGenerateRoute: (settings) {
-        switch (settings.name) {
-          case '/home':
-            return MaterialPageRoute(builder: (_) => const HomePage());
-
-          case '/addTrip':
-            return MaterialPageRoute(builder: (_) => const CreateTripPage());
-
-          case '/addRequest':
-            return MaterialPageRoute(builder: (_) => const CreateRequestPage());
-
-          case '/matchTrip':
-            final args = settings.arguments as Map<String, dynamic>;
-            return MaterialPageRoute(
-              builder: (_) => MatchingTripPage(
-                requestId: args['requestId'],
-                category: args['category'],
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const SplashScreen(),
+        '/login': (context) => const LoginPage(),
+        '/register': (context) => const RegisterPage(),
+        '/mainHome': (context) => const MainHome(),
+      },
+      onUnknownRoute: (settings) {
+        return MaterialPageRoute(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  const SizedBox(height: 16),
+                  Text('Route tidak ditemukan: ${settings.name}'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pushReplacementNamed(context, '/login'),
+                    child: const Text('Ke Login'),
+                  ),
+                ],
               ),
-            );
-
-          case '/matchRequest':
-            return MaterialPageRoute(builder: (_) => const MatchingRequestPage());
-
-          case '/tripDetail':
-            final id = settings.arguments as int;
-            return MaterialPageRoute(
-              builder: (_) => DetailTripPage(tripId: id),
-            );
-
-          case '/requestDetail':
-            final id = settings.arguments as int;
-            return MaterialPageRoute(
-              builder: (_) => DetailRequestPage(requestId: id),
-            );
-
-          case '/bookingList':
-            final id = settings.arguments as int;
-            return MaterialPageRoute(
-              builder: (_) => BookingListPage(jastiperId: id),
-            );
-
-          // ⭐ YANG KURANG (TAMBAHAN)
-          case '/myBooking':
-            return MaterialPageRoute(
-              builder: (_) => const MyBookingPage(),
-            );
-
-          default:
-            return MaterialPageRoute(
-              builder: (_) => const Scaffold(
-                body: Center(child: Text('Route tidak ditemukan')),
-              ),
-            );
-        }
+            ),
+          ),
+        );
       },
     );
   }

@@ -121,7 +121,7 @@ class _HomePageState extends State<HomePage> {
                         },
                       ),
                     );
-                  }).toList(),
+                  }),
 
                   const SizedBox(height: 25),
 
@@ -180,7 +180,7 @@ class _HomePageState extends State<HomePage> {
                         },
                       ),
                     );
-                  }).toList(),
+                  }),
                 ],
               ),
             ),

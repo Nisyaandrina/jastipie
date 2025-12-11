@@ -80,7 +80,7 @@ class _RegisterPageState extends State<RegisterPage> {
             const SizedBox(height: 20),
 
             DropdownButtonFormField(
-              value: role,
+              initialValue: role,
               items: const [
                 DropdownMenuItem(value: "PENITIP", child: Text("Penitip")),
                 DropdownMenuItem(value: "JASTIPER", child: Text("Jastiper")),
